@@ -1,0 +1,11 @@
+# Segredos e configuração local
+.env
+.env.*
+config.js
+# Backups e temporários
+vendomais-backup*.json
+*.bak
+*.tmp
+node_modules/
+.vercel/
+.DS_Store

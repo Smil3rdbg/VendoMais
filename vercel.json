@@ -1,0 +1,13 @@
+{
+  "buildCommand": "printf \"export const SUPABASE_URL='%s';\\nexport const SUPABASE_ANON_KEY='%s';\\n\" \"$SUPABASE_URL\" \"$SUPABASE_ANON_KEY\" > config.js",
+  "outputDirectory": ".",
+  "headers": [{
+    "source": "/(.*)",
+    "headers": [
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+      { "key": "X-Frame-Options", "value": "DENY" },
+      { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" }
+    ]
+  }]
+}

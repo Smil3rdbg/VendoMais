@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VendoMais</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sb" id="sb">
+    <div class="logo"><i aria-hidden="true">↗</i>VendoMais</div>
+    <nav id="nav" aria-label="Menu principal"></nav>
+    <div class="me">
+      <span class="av on" id="av2" aria-hidden="true"></span>
+      <div><b id="hello"></b><button class="lk w" id="acc">Minha conta ˅</button></div>
+    </div>
+  </aside>
+  <div class="ct">
+    <header class="tb">
+      <button class="burger" id="burger" aria-label="Abrir menu">☰</button>
+      <input id="q" type="search" maxlength="60" placeholder="Buscar no sistema (ex: Camiseta, Maria, Vendas)..." aria-label="Buscar no sistema">
+      <button class="btn ghost" id="modeBtn"></button>
+      <span class="bell" role="img" aria-label="Notificações">🔔<i></i></span>
+      <span class="av" id="av" aria-hidden="true"></span>
+    </header>
+    <main id="main" tabindex="-1"></main>
+  </div>
+  <button class="fab" id="cartBtn" hidden>Sacola <b id="cc">0</b></button>
+  <aside class="cart" id="cart" aria-label="Resumo do pedido"><div id="cartBody"></div></aside>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+<script src="script.js"></script>
+</body>
+</html>
