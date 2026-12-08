@@ -1,0 +1,35 @@
+/* VendoMais — tela de login (mesma paleta do sistema) */
+:root{--pr:#5B21B6;--bg:#F5F6FA;--tx:#111827;--mu:#6B7280;--bd:#E5E7EB;--ok:#047857;--okb:#DCFCE7;--er:#B91C1C;--erb:#FEE2E2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 14px/1.45 Inter,system-ui,sans-serif}
+.lg{display:grid;grid-template-columns:1.1fr 1fr;min-height:100vh}
+.brand{background:linear-gradient(160deg,#180B3B,#241056);color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:center;gap:18px}
+.brand h1{font:700 34px/1.15 'Plus Jakarta Sans',Inter,sans-serif;letter-spacing:-.02em;margin:0;max-width:440px}
+.brand p{color:#C4B5FD;font-size:16px;max-width:420px;margin:0}
+.logo{display:flex;align-items:center;gap:10px;font:700 20px 'Plus Jakarta Sans',Inter,sans-serif}
+.logo i{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--pr);color:#fff;font-style:normal}
+.brand .logo{margin-bottom:28px}.logo.mob{display:none;color:var(--tx);margin-bottom:18px}
+.box{align-self:center;justify-self:center;width:min(420px,100%);padding:32px 24px;opacity:0;transform:translateY(8px);animation:in .3s .05s forwards}
+@keyframes in{to{opacity:1;transform:none}}
+h2{font:700 24px 'Plus Jakarta Sans',Inter,sans-serif;margin:0 0 18px;letter-spacing:-.01em}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:#EDEEF3;border-radius:12px;padding:4px;margin-bottom:16px}
+.tabs button{border:0;background:none;border-radius:9px;padding:9px;font:600 14px Inter;color:var(--mu);cursor:pointer}
+.tabs button[aria-selected=true]{background:#fff;color:var(--pr);box-shadow:0 1px 4px rgba(17,24,39,.1)}
+form{background:#fff;border-radius:16px;padding:22px;box-shadow:0 2px 12px rgba(17,24,39,.06);display:flex;flex-direction:column;gap:14px}
+form[hidden]{display:none}
+label{display:flex;flex-direction:column;gap:5px;font-weight:500;font-size:13px}
+label small{color:var(--mu);font-weight:400}
+input[type=text],input[type=email],input[type=password]{width:100%;border:1px solid var(--bd);border-radius:10px;padding:11px 12px;font:inherit;background:#fff;color:var(--tx)}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--pr);outline-offset:2px}
+.pw{position:relative;display:block}.pw input{padding-right:44px}
+.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;font-size:16px;padding:6px 8px}
+.ck{flex-direction:row;gap:10px;align-items:flex-start;font-weight:400;color:var(--mu)}.ck input{margin-top:3px;accent-color:var(--pr)}
+.btn{background:var(--pr);color:#fff;border:0;border-radius:12px;padding:12px;font:600 15px Inter;cursor:pointer;transition:filter .15s,transform .1s}
+.btn:hover{filter:brightness(1.1)}.btn:active{transform:scale(.98)}.btn:disabled{background:#9CA3AF;cursor:not-allowed}
+.lk{background:none;border:0;color:var(--pr);font:500 13px Inter;cursor:pointer;padding:0;align-self:center}
+.mu{color:var(--mu);margin:0}.foot{text-align:center;margin-top:18px}.foot a{color:var(--pr);text-decoration:none}
+.msg{margin:0 0 12px;border-radius:10px;font-size:13px}.msg:empty{display:none}.msg{padding:10px 12px}
+.msg.err{background:var(--erb);color:var(--er)}.msg.ok{background:var(--okb);color:var(--ok)}
+@media(max-width:820px){.lg{grid-template-columns:1fr}.brand{display:none}.logo.mob{display:flex}.box{padding:24px 16px}}
+@media(prefers-reduced-motion:reduce){.box{animation:none;opacity:1;transform:none}*{transition:none!important}}
+.ck a{color:var(--pr)}
