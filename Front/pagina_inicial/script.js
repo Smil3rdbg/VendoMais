@@ -12,7 +12,8 @@ catch (e) {
 }
 const { sb, listarCatalogo, listarCatalogoAdmin, listarCategorias, carregarConfiguracoesLoja, salvarConfiguracoesLoja, buscarMeuPerfil, atualizarMeuPerfil,
   listarMeusPedidos, finalizarPedidoCliente, cancelarMeuPedido, verificarSessaoAdmin, logoutUsuario, salvarProduto, atualizarEstoqueRapido, excluirProduto,
-  carregarVendas, registrarVenda, atualizarStatusVenda, excluirVenda, carregarClientes, salvarCliente, excluirCliente, obterObservacoesCliente, calcularMetricasReais } = api;
+  carregarVendas, registrarVenda, atualizarStatusVenda, excluirVenda, carregarClientes, salvarCliente, excluirCliente, obterObservacoesCliente, calcularMetricasReais,
+  listarNotificacoes, marcarNotificacaoLida, marcarTodasNotificacoesLidas } = api;
 
 const PAGES = [['dashboard', 'Dashboard', '⌂'], ['catalogo', 'Catálogo & Loja', '❖'], ['vendas', 'Vendas', '¤'], ['estoque', 'Estoque', '▤'], ['clientes', 'Clientes', '☺'], ['relatorios', 'Relatórios', '▥'], ['config', 'Configurações', '⚙'], ['suporte', 'Suporte', '?']];
 const FRETES = [['retirada', 'Retirada na loja'], ['local', 'Entrega local'], ['envio', 'Envio (Correios)']];
@@ -36,13 +37,83 @@ let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classLis
 async function act(fn, ok) { try { await fn(); if (ok) toast(ok); return true; } catch (e) { toast(e.message || 'Erro inesperado.'); return false; } }
 
 /* ---------- estado ---------- */
-let CFG = {}, CATS = [], PRODS = [], VENDAS = [], CLIS = [], PERFIL = null, PEDIDOS = [];
+let CFG = {}, CATS = [], PRODS = [], VENDAS = [], CLIS = [], PERFIL = null, PEDIDOS = [], NOTIFS = [];
+let canalNotificacoes = null;
 let sessao = { logada: false, admin: false }, modoDona = false;
 let view = 'catalogo', cat = 'Todos', sub = 'Todas', q = '', cart = [], freteTipo = 'retirada', ped = { end: '', pag: 'Pix' }, ultimo = null, fPag = 'Todos', fDias = 30;
 const V = {};
 const rePub = async () => { [CFG, CATS, PRODS] = await Promise.all([carregarConfiguracoesLoja(), listarCategorias(), sessao.admin ? listarCatalogoAdmin() : listarCatalogo()]); };
 const reAdm = async () => { [VENDAS, CLIS] = await Promise.all([carregarVendas(), carregarClientes()]); };
+
 const reConta = async () => { PERFIL = await buscarMeuPerfil(); PEDIDOS = PERFIL ? await listarMeusPedidos() : []; };
+
+/* ---------- notificações administrativas ---------- */
+const dataHoraNotif = d => new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+function renderNotificacoes() {
+  const painel = $('#notifPanel');
+  const sino = $('#bellIcon');
+  if (!painel || !sino) return;
+  const naoLidas = NOTIFS.filter(n => !n.lida).length;
+  const contador = $('#bellCount');
+  contador.textContent = naoLidas > 99 ? '99+' : String(naoLidas);
+  contador.hidden = naoLidas === 0;
+
+  const pendentes = VENDAS.filter(v => v.status === 'Pendente').length;
+  const estoqueBaixo = PRODS.reduce((total, p) =>
+    total + p.grade.filter(v => Number(v.quantidade_estoque) <= 2).length, 0);
+
+  const topo = h('div', { class: 'notif-head' },
+    h('div', {}, h('b', {}, 'Notificações'), h('small', {}, naoLidas ? naoLidas + ' não lida(s)' : 'Tudo em dia')),
+    h('button', { class: 'lk', type: 'button', disabled: !naoLidas, onclick: () => act(async () => {
+      await marcarTodasNotificacoesLidas();
+      NOTIFS = await listarNotificacoes();
+      renderNotificacoes();
+    }, 'Notificações marcadas como lidas.') }, 'Marcar todas como lidas')
+  );
+  const resumo = h('div', { class: 'notif-summary' },
+    h('span', {}, '◷ ', pendentes + ' pedido(s) pendente(s)'),
+    h('span', {}, '▤ ', estoqueBaixo + ' tamanho(s) com estoque baixo')
+  );
+  const lista = NOTIFS.length
+    ? h('div', { class: 'notif-list' }, NOTIFS.map(n => h('article', { class: 'notif-item' + (n.lida ? '' : ' unread') },
+        h('button', { class: 'notif-open', type: 'button', onclick: () => act(async () => {
+          if (!n.lida) await marcarNotificacaoLida(n.id);
+          if (n.referencia_id) { view = 'vendas'; }
+          NOTIFS = await listarNotificacoes();
+          renderNotificacoes();
+          if (n.referencia_id) go('vendas');
+        }) },
+          h('span', { class: 'notif-dot', 'aria-hidden': 'true' }),
+          h('span', { class: 'notif-copy' },
+            h('b', {}, n.titulo),
+            h('span', {}, n.mensagem),
+            h('small', {}, dataHoraNotif(n.created_at))
+          )
+        )
+      )))
+    : h('div', { class: 'notif-empty' }, h('span', { 'aria-hidden': 'true' }, '✓'), h('b', {}, 'Nenhuma notificação'), h('span', {}, 'Quando houver novidades, elas aparecerão aqui.'));
+  painel.replaceChildren(topo, resumo, lista);
+}
+async function atualizarNotificacoes(avisar = false, tituloNovo = '') {
+  if (!sessao.admin) return;
+  try {
+    NOTIFS = await listarNotificacoes();
+    renderNotificacoes();
+    if (avisar && tituloNovo) toast(tituloNovo);
+  } catch (e) { console.warn('Notificações:', e); }
+}
+async function iniciarRealtimeNotificacoes() {
+  if (!sessao.admin || canalNotificacoes) return;
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return;
+  canalNotificacoes = sb.channel('vendo-mais-notificacoes-' + user.id)
+    .on('postgres_changes', {
+      event: 'INSERT', schema: 'public', table: 'notificacoes',
+      filter: 'admin_id=eq.' + user.id
+    }, payload => atualizarNotificacoes(true, payload.new?.titulo || 'Nova notificação'))
+    .subscribe();
+}
+
 const findVar = vid => { for (const p of PRODS) for (const v of p.grade) if (v.variacao_id === vid) return { p, v }; };
 
 /* ---------- modal / formulário ---------- */
@@ -134,6 +205,7 @@ function render() {
     $('#out').hidden = false;
   }
 
+  renderNotificacoes();
   const mn = $('#main'); mn.classList.remove('in'); mn.replaceChildren(V[view]()); void mn.offsetWidth; mn.classList.add('in'); drawCart();
 }
 async function trocarModo() {
@@ -144,6 +216,19 @@ $('#modeBtn').onclick = trocarModo;
 $('#acc').onclick = () => { if (!sessao.logada) location.href = URL_LOGIN; else go(modoDona ? 'config' : 'conta'); };
 $('#out').onclick = async () => { await act(logoutUsuario); sessionStorage.removeItem('vm_cart'); location.reload(); };
 $('#burger').onclick = () => $('#sb').classList.toggle('open');
+$('#bellIcon').onclick = async () => {
+  const painel = $('#notifPanel');
+  const abrir = painel.hidden;
+  painel.hidden = !abrir;
+  $('#bellIcon').setAttribute('aria-expanded', String(abrir));
+  if (abrir) await atualizarNotificacoes();
+};
+document.addEventListener('click', e => {
+  if (!e.target.closest('#bellIcon') && !e.target.closest('#notifPanel')) {
+    $('#notifPanel').hidden = true;
+    $('#bellIcon').setAttribute('aria-expanded', 'false');
+  }
+});
 $('#cartBtn').onclick = () => $('#cart').classList.add('open');
 $('#q').addEventListener('input', e => { q = txt(e.target.value, 60); if (!['catalogo', 'vendas', 'estoque', 'clientes'].includes(view)) view = 'catalogo'; render(); });
 
@@ -349,6 +434,10 @@ try {
   await rePub();
   if (sessao.logada) await reConta().catch(() => {});
   if (sessao.admin) await reAdm();
+  if (sessao.admin) {
+    await atualizarNotificacoes();
+    await iniciarRealtimeNotificacoes();
+  }
   loadCart();
 } catch (e) { console.error(e); toast(e.message || 'Erro ao carregar dados.'); }
 view = modoDona ? 'dashboard' : 'catalogo'; render();
