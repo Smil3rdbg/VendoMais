@@ -70,7 +70,7 @@ begin
   select
     pa.id,
     'novo_pedido',
-    'Novo pedido recebido!',
+    'Nova venda ou pedido registrado',
     left(
       'Pedido #' || upper(left(new.id::text, 8)) ||
       ' de ' || new.cliente_nome ||
@@ -79,7 +79,9 @@ begin
     ),
     new.id
   from public.perfis_admin pa
-  where new.status = 'Pendente';
+  where new.status = 'Pendente'
+    and new.valor_produtos > 0
+    and (tg_op = 'INSERT' or (tg_op = 'UPDATE' and old.valor_produtos = 0));
 
   return new;
 end;
@@ -87,7 +89,7 @@ $$;
 
 drop trigger if exists trg_notificar_nova_venda on public.vendas;
 create trigger trg_notificar_nova_venda
-  after insert on public.vendas
+  after insert or update of valor_total on public.vendas
   for each row execute function public.notificar_nova_venda();
 
 -- Mudanças de status do pedido.
