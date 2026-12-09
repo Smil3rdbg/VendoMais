@@ -2,8 +2,10 @@
    Usa SOMENTE a chave publicável (anon). Nunca coloque a service_role aqui.
    A segurança real está no banco (RLS); este arquivo apenas valida antes de enviar. */
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js'; // config.js está no .gitignore
-
+import {
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+} from '/Front/shared/config.js';
 /* ---------- cliente seguro ---------- */
 function checarChave(k) {
   if (typeof k !== 'string' || !k) throw new Error('Configure SUPABASE_ANON_KEY em config.js.');
