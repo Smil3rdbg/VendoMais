@@ -218,13 +218,20 @@ $('#modeBtn').onclick = trocarModo;
 $('#acc').onclick = () => { if (!sessao.logada) location.href = URL_LOGIN; else go(modoDona ? 'config' : 'conta'); };
 $('#out').onclick = async () => { await act(logoutUsuario); sessionStorage.removeItem('vm_cart'); location.reload(); };
 $('#burger').onclick = () => $('#sb').classList.toggle('open');
-$('#bellIcon').onclick = async () => {
+$('#bellIcon').addEventListener('click', async e => {
+  e.stopPropagation();
   const painel = $('#notifPanel');
   const abrir = painel.hidden;
   painel.hidden = !abrir;
   $('#bellIcon').setAttribute('aria-expanded', String(abrir));
-  if (abrir) await atualizarNotificacoes();
-};
+  if (abrir) {
+    painel.replaceChildren(h('div', { class: 'notif-loading' }, 'Carregando notificações...'));
+    await atualizarNotificacoes();
+    // Mantém a aba aberta mesmo se a consulta retornar vazia ou demorar.
+    painel.hidden = false;
+  }
+});
+$('#notifPanel').addEventListener('click', e => e.stopPropagation());
 document.addEventListener('click', e => {
   if (!e.target.closest('#bellIcon') && !e.target.closest('#notifPanel')) {
     $('#notifPanel').hidden = true;
