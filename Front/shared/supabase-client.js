@@ -1052,3 +1052,49 @@ export function calcularMetricasReais(vendas = [], clientes = []) {
     )
   };
 }
+
+
+/* =====================================================
+   NOTIFICAÇÕES DA LOJA
+===================================================== */
+async function obterAdminAtual() {
+  if (!(await verificarSessaoAdmin())) {
+    throw new Error('Acesso administrativo não autorizado.');
+  }
+  const { data, error } = await sb.auth.getUser();
+  if (error || !data.user) throw new Error('Faça login novamente.');
+  return data.user.id;
+}
+
+export async function listarNotificacoes(limite = 40) {
+  const adminId = await obterAdminAtual();
+  const quantidade = Math.max(1, Math.min(Number(limite) || 40, 100));
+  return ok(await sb
+    .from('notificacoes')
+    .select('id,tipo,titulo,mensagem,referencia_id,lida,created_at')
+    .eq('admin_id', adminId)
+    .order('created_at', { ascending: false })
+    .limit(quantidade)) || [];
+}
+
+export async function marcarNotificacaoLida(id) {
+  const adminId = await obterAdminAtual();
+  validarUUID(id, 'Notificação');
+  return ok(await sb
+    .from('notificacoes')
+    .update({ lida: true })
+    .eq('id', id)
+    .eq('admin_id', adminId)
+    .select('id')
+    .single());
+}
+
+export async function marcarTodasNotificacoesLidas() {
+  const adminId = await obterAdminAtual();
+  return ok(await sb
+    .from('notificacoes')
+    .update({ lida: true })
+    .eq('admin_id', adminId)
+    .eq('lida', false)
+    .select('id')) || [];
+}
