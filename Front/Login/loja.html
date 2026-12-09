@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#180b3b">
+  <title>Acesso da loja — VendoMais</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./loja.css">
+</head>
+<body>
+  <main class="page">
+    <section class="intro" aria-label="VendoMais">
+      <a class="brand" href="/" aria-label="VendoMais — voltar ao catálogo"><span class="brand-mark">↗</span> VendoMais</a>
+      <div class="intro-copy">
+        <span class="eyebrow">ÁREA RESTRITA</span>
+        <h1>Sua loja.<br><em>Seu controle.</em></h1>
+        <p>Gerencie pedidos, produtos, estoque e vendas em um só lugar.</p>
+      </div>
+      <span class="intro-foot">Acesso exclusivo para administração da loja.</span>
+    </section>
+
+    <section class="panel" aria-labelledby="title">
+      <div class="panel-inner">
+        <a class="brand mobile-brand" href="/"><span class="brand-mark">↗</span> VendoMais</a>
+        <div class="lock-icon" aria-hidden="true">⌑</div>
+        <span class="eyebrow purple">PAINEL ADMINISTRATIVO</span>
+        <h2 id="title">Entrar na sua loja</h2>
+        <p class="sub">Use o e-mail e a senha autorizados para administrar a loja.</p>
+
+        <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+
+        <form id="ownerLogin" novalidate>
+          <label for="email">E-mail administrativo</label>
+          <input id="email" name="email" type="email" autocomplete="username" maxlength="120" placeholder="voce@exemplo.com" required>
+
+          <div class="password-label">
+            <label for="password">Senha</label>
+            <button type="button" id="forgot" class="text-button">Esqueci minha senha</button>
+          </div>
+          <div class="password-wrap">
+            <input id="password" name="password" type="password" autocomplete="current-password" maxlength="72" placeholder="Digite sua senha" required>
+            <button type="button" class="toggle-password" aria-label="Mostrar senha" aria-pressed="false">◉</button>
+          </div>
+
+          <button id="submit" class="submit" type="submit"><span>Entrar no painel</span><b aria-hidden="true">→</b></button>
+        </form>
+
+        <div class="secure-note"><span aria-hidden="true">▣</span> Conexão protegida pelo Supabase Auth</div>
+        <a class="back-link" href="/Login/login.html">← Voltar ao acesso de clientes</a>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./loja.js"></script>
+</body>
+</html>
