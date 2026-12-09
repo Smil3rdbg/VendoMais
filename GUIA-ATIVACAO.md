@@ -9,6 +9,15 @@
 2. Cole todo o `supabase_schema.sql` e clique **Run**. Pode rodar de novo sem problemas (é idempotente).
 3. Em **Table Editor**, confira as 5 tabelas com o cadeado de RLS ativo. (O bucket `catalogo-fotos` aparece em **Storage**.)
 
+## 2.1 Ativar a central de notificações
+1. Depois de executar `banco/supabase_schema.sql`, abra **SQL Editor → New query**.
+2. Cole o conteúdo completo de `banco/notificacoes.sql` e clique em **Run**.
+3. Esse script cria a tabela de notificações, as políticas RLS e os triggers de novos pedidos/vendas, mudanças de status e estoque baixo (limite inicial: 2 unidades).
+4. Ele também habilita a tabela na publicação `supabase_realtime`, para o sino atualizar sem recarregar a página.
+5. Entre no painel com a conta cadastrada em `perfis_admin` e faça um pedido de teste. A notificação deve aparecer no sino da dona.
+
+As notificações são privadas por administradora. O navegador pode consultar e marcar como lidas apenas as próprias notificações; a criação é feita pelos triggers no banco.
+
 ## 3. Travar cadastros públicos
 **Authentication → Sign In / Providers → Email**: desligue **Allow new users to sign up**. Assim só a dona terá conta. (Mesmo que alguém criasse uma conta, sem registro em `perfis_admin` ela não escreve nada.)
 
