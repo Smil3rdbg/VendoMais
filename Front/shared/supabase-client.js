@@ -834,6 +834,7 @@ export async function carregarClientes() {
   );
 }
 
+
 export async function salvarCliente(d) {
   if (!(await verificarSessaoAdmin())) {
     throw new Error('Acesso administrativo não autorizado.');
@@ -849,27 +850,31 @@ export async function salvarCliente(d) {
 
   if (!dados.nome) throw new Error('Informe o nome.');
 
+  let cliente;
+
   if (d.id) {
     validarUUID(d.id, 'Cliente');
 
-    return ok(
-      await sb
-        .from('clientes')
-        .update(dados)
-        .eq('id', d.id)
-        .select()
-        .single()
-    );
-  }
-
-  return ok(
-    await sb
-      .from('clientes')
+    cliente = ok(await sb.from('clientes')
+      .update(dados)
+      .eq('id', d.id)
+      .select()
+      .single());
+  } else {
+    cliente = ok(await sb.from('clientes')
       .insert(dados)
       .select()
-      .single()
+      .single());
+  }
+
+  await salvarObservacoesCliente(
+    cliente.id,
+    d.observacoes || ''
   );
+
+  return cliente;
 }
+
 
 export async function excluirCliente(id) {
   if (!(await verificarSessaoAdmin())) {
