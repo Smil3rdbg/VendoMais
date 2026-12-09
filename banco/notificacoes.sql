@@ -8,6 +8,41 @@
 alter table public.vendas
   add column if not exists status text not null default 'Pendente';
 
+-- Status operacional da loja (controlado pela dona no painel).
+alter table public.configuracoes_loja
+  add column if not exists loja_aberta boolean not null default true;
+
+-- Impede novos pedidos de clientes quando a loja estiver fechada.
+-- Vendas registradas pela administradora continuam permitidas.
+create or replace function public.bloquear_pedido_com_loja_fechada()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  v_aberta boolean;
+begin
+  if not public.is_admin() then
+    select loja_aberta into v_aberta
+    from public.configuracoes_loja
+    where id = 1;
+
+    if coalesce(v_aberta, true) = false then
+      raise exception 'A loja está fechada no momento e não está recebendo pedidos.';
+    end if;
+  end if;
+
+  return new;
+end;
+$;
+
+drop trigger if exists trg_bloquear_pedido_com_loja_fechada on public.vendas;
+create trigger trg_bloquear_pedido_com_loja_fechada
+  before insert on public.vendas
+  for each row execute function public.bloquear_pedido_com_loja_fechada();
+
+
 do $$
 begin
   if not exists (
