@@ -3,8 +3,13 @@
    o navegador só exibe e envia escolhas (item + quantidade + tipo de frete). */
 const $ = s => document.querySelector(s);
 let api;
-try { api = await import('./supabase-client.js'); }
-catch (e) { console.error(e); $('#main').textContent = 'Sistema não configurado: crie o arquivo config.js (veja GUIA-ATIVACAO.md).'; $('#main').style.opacity = 1; throw e; }
+try { api = await import('../shared/supabase-client.js'); }
+catch (e) {
+  console.error(e);
+  $('#main').textContent = 'Sistema não configurado: verifique o arquivo config.js em Front/shared/.';
+  $('#main').style.opacity = 1;
+  throw e;
+}
 const { sb, listarCatalogo, listarCatalogoAdmin, listarCategorias, carregarConfiguracoesLoja, salvarConfiguracoesLoja, buscarMeuPerfil, atualizarMeuPerfil,
   listarMeusPedidos, finalizarPedidoCliente, cancelarMeuPedido, verificarSessaoAdmin, logoutUsuario, salvarProduto, atualizarEstoqueRapido, excluirProduto,
   carregarVendas, registrarVenda, atualizarStatusVenda, excluirVenda, carregarClientes, salvarCliente, excluirCliente, obterObservacoesCliente, calcularMetricasReais } = api;
@@ -13,6 +18,9 @@ const PAGES = [['dashboard', 'Dashboard', '⌂'], ['catalogo', 'Catálogo & Loja
 const FRETES = [['retirada', 'Retirada na loja'], ['local', 'Entrega local'], ['envio', 'Envio (Correios)']];
 const PAGS = ['Pix', 'Cartão', 'Dinheiro'];
 const COR = ['#5B21B6', '#F59E0B', '#3B82F6', '#14B8A6', '#EF4444', '#10B981'];
+
+const URL_LOGIN = '/Login/login.html?next=/pagina_inicial/index.html';
+const URL_PRIVACIDADE = '/Privacidade/privacidade.html';
 
 /* ---------- utilitários ---------- */
 function h(t, a = {}, ...c) {
@@ -100,19 +108,40 @@ function render() {
   const pages = modoDona ? PAGES : [PAGES[1], ...(sessao.logada ? [['conta', 'Minha conta', '☺']] : [])];
   if (!pages.some(p => p[0] === view)) view = 'catalogo';
   $('#nav').replaceChildren(...pages.map(p => h('button', { class: 'ni' + (p[0] === view ? ' on' : ''), onclick: () => go(p[0]), 'aria-current': p[0] === view ? 'page' : false }, h('span', { 'aria-hidden': 'true' }, p[2]), p[1])));
-  const m = $('#modeBtn'); m.hidden = sessao.logada && !sessao.admin;
-  m.textContent = !sessao.logada ? 'Entrar' : modoDona ? 'Modo Cliente / Catálogo' : 'Modo Dona / Editar Valores';
-  const nome = sessao.admin ? (CFG.nome_vendedora || 'Dona') : PERFIL ? PERFIL.nome.split(' ')[0] : 'visitante';
-  $('#hello').textContent = 'Olá, ' + nome + '!'; $('#av').textContent = $('#av2').textContent = nome.slice(0, 2).toUpperCase();
-  $('#acc').textContent = sessao.logada ? 'Minha conta ˅' : 'Entrar'; $('#out').hidden = !sessao.logada;
+
+  const m = $('#modeBtn');
+  if (!sessao.logada) {
+    m.hidden = false;
+    m.textContent = 'Fazer login';
+    $('#hello').textContent = 'Visitante';
+    $('#av2').textContent = '?';
+    $('#av2').classList.remove('on');
+    $('#av').hidden = true;
+    $('#bellIcon').hidden = true;
+    $('#acc').textContent = 'Entrar ou criar conta';
+    $('#out').hidden = true;
+  } else {
+    m.hidden = !sessao.admin;
+    m.textContent = modoDona ? 'Modo Cliente / Catálogo' : 'Modo Dona / Painel';
+    const nome = sessao.admin ? (CFG.nome_vendedora || 'Dona') : (PERFIL ? PERFIL.nome.split(' ')[0] : 'Cliente');
+    $('#hello').textContent = 'Olá, ' + nome + '!';
+    const iniciais = nome.slice(0, 2).toUpperCase();
+    $('#av').textContent = $('#av2').textContent = iniciais;
+    $('#av').hidden = false;
+    $('#av2').classList.add('on');
+    $('#bellIcon').hidden = !sessao.admin;
+    $('#acc').textContent = 'Minha conta ˅';
+    $('#out').hidden = false;
+  }
+
   const mn = $('#main'); mn.classList.remove('in'); mn.replaceChildren(V[view]()); void mn.offsetWidth; mn.classList.add('in'); drawCart();
 }
 async function trocarModo() {
-  if (!sessao.logada) { location.href = 'login.html?next=index.html'; return; }
+  if (!sessao.logada) { location.href = URL_LOGIN; return; }
   modoDona = !modoDona; view = modoDona ? 'dashboard' : 'catalogo'; render();
 }
 $('#modeBtn').onclick = trocarModo;
-$('#acc').onclick = () => { if (!sessao.logada) location.href = 'login.html?next=index.html'; else go(modoDona ? 'config' : 'conta'); };
+$('#acc').onclick = () => { if (!sessao.logada) location.href = URL_LOGIN; else go(modoDona ? 'config' : 'conta'); };
 $('#out').onclick = async () => { await act(logoutUsuario); sessionStorage.removeItem('vm_cart'); location.reload(); };
 $('#burger').onclick = () => $('#sb').classList.toggle('open');
 $('#cartBtn').onclick = () => $('#cart').classList.add('open');
@@ -126,7 +155,9 @@ V.catalogo = () => {
   return h('section', {}, head('Catálogo & Loja', 'Escolha a peça, o tamanho e o frete. O pedido segue pronto para o WhatsApp.', modoDona && h('button', { class: 'btn', onclick: () => prodForm() }, '+ Novo Produto no Catálogo')),
     chips([['Todos', 'Todos'], ...CATS.map(x => [x.nome, x.id])], cat, v => { cat = v; sub = 'Todas'; render(); }),
     subs.length > 0 && chips([['Todas', 'Todas'], ...subs.map(x => [x.nome, x.id])], sub, v => { sub = v; render(); }),
-    list.length ? h('div', { class: 'grid' }, list.map(card)) : empty(PRODS.length ? 'Nenhuma peça encontrada.' : (modoDona ? 'Catálogo vazio. Clique em "+ Novo Produto no Catálogo".' : 'Em breve novas peças por aqui.')));
+    list.length ? h('div', { class: 'grid' }, list.map(card)) : empty(PRODS.length ? 'Nenhuma peça encontrada.' : (modoDona ? 'Catálogo vazio. Clique em "+ Novo Produto no Catálogo".' : 'Em breve novas peças por aqui.')),
+    h('footer', { class: 'mu', style: 'margin-top:36px;text-align:center;font-size:13px' },
+      h('a', { href: URL_PRIVACIDADE, style: 'color:var(--pr)' }, 'Política de Privacidade (LGPD)')));
 };
 function card(p) {
   const disp = p.grade.filter(v => v.quantidade_estoque > 0);
@@ -181,7 +212,7 @@ function linkWA(v, end) {
   return 'https://wa.me/' + w + '?text=' + encodeURIComponent(L.join('\n'));
 }
 async function finalizar(btn) {
-  if (!sessao.logada) { saveCart(); location.href = 'login.html?next=index.html'; return; }
+  if (!sessao.logada) { saveCart(); location.href = URL_LOGIN; return; }
   const k = calc(); if (!k.items.length) return toast('Sacola vazia.'); btn.disabled = true;
   const ok = await act(async () => {
     const id = await finalizarPedidoCliente(k.items.map(i => ({ variacao_id: i.c.vid, quantidade: i.q })), freteTipo, ped.pag);
@@ -200,17 +231,26 @@ function drawCart() {
       h('br'), h('button', { class: 'btn ghost', onclick: () => { ultimo = null; drawCart(); } }, 'Fazer novo pedido')));
   }
   const k = calc();
-  $('#cartBody').replaceChildren(top, k.items.length ? [...k.items.map(i => h('div', { class: 'ci' }, thumb(i.p), h('div', {}, h('b', {}, i.p.nome), h('div', { class: 'mu' }, `Tam ${i.v.tamanho} · ${brl(i.p.preco)}`)),
-      h('button', { class: 'qb', 'aria-label': 'Diminuir', onclick: () => { i.c.qtd--; if (i.c.qtd < 1) cart = cart.filter(x => x !== i.c); saveCart(); drawCart(); } }, '−'), h('b', {}, i.q),
-      h('button', { class: 'qb', 'aria-label': 'Aumentar', onclick: () => { i.c.qtd < i.v.quantidade_estoque ? i.c.qtd++ : toast('Limite do estoque.'); saveCart(); drawCart(); } }, '+'))),
-    h('label', { class: 'f' }, 'Frete', h('select', { onchange: e => { freteTipo = e.target.value; saveCart(); drawCart(); } }, FRETES.map(([key, l]) => h('option', { value: key, selected: key === freteTipo ? 'selected' : false }, `${l} — ${brl(CFG['frete_' + key])}`)))),
-    h('div', { class: 'sum' }, h('span', {}, 'Produtos'), h('span', {}, brl(k.sub))), h('div', { class: 'sum' }, h('span', {}, 'Frete'), h('span', {}, brl(k.fr))), h('div', { class: 'sum t' }, h('span', {}, 'Total Geral'), h('span', {}, brl(k.total))),
-    h('p', { class: 'mu' }, 'Valores conferidos pelo sistema ao finalizar.'), h('br'),
-    h('label', { class: 'f' }, 'Endereço / bairro para entrega', h('input', { value: ped.end || PERFIL?.endereco || '', maxlength: 120, oninput: e => { ped.end = txt(e.target.value, 120); } })),
-    h('label', { class: 'f' }, 'Forma de pagamento', h('select', { onchange: e => { ped.pag = e.target.value; } }, PAGS.map(x => h('option', { value: x, selected: x === ped.pag ? 'selected' : false }, x)))),
-    h('button', { class: 'btn wa', onclick: e => { if (!ped.end && PERFIL?.endereco) ped.end = PERFIL.endereco; finalizar(e.currentTarget); } }, sessao.logada ? 'Finalizar Pedido ↗' : 'Entrar para finalizar o pedido')] : h('p', { class: 'empty' }, 'Sua sacola está vazia.'));
+  $('#cartBody').replaceChildren(
+    top,
+    ...(k.items.length ? [
+      ...k.items.map(i => h('div', { class: 'ci' }, thumb(i.p), h('div', {}, h('b', {}, i.p.nome), h('div', { class: 'mu' }, `Tam ${i.v.tamanho} · ${brl(i.p.preco)}`)),
+        h('button', { class: 'qb', 'aria-label': 'Diminuir', onclick: () => { i.c.qtd--; if (i.c.qtd < 1) cart = cart.filter(x => x !== i.c); saveCart(); drawCart(); } }, '−'), h('b', {}, i.q),
+        h('button', { class: 'qb', 'aria-label': 'Aumentar', onclick: () => { i.c.qtd < i.v.quantidade_estoque ? i.c.qtd++ : toast('Limite do estoque.'); saveCart(); drawCart(); } }, '+'))),
+      h('label', { class: 'f' }, 'Frete', h('select', { onchange: e => { freteTipo = e.target.value; saveCart(); drawCart(); } }, FRETES.map(([key, l]) => h('option', { value: key, selected: key === freteTipo ? 'selected' : false }, `${l} — ${brl(CFG['frete_' + key])}`)))),
+      h('div', { class: 'sum' }, h('span', {}, 'Produtos'), h('span', {}, brl(k.sub))),
+      h('div', { class: 'sum' }, h('span', {}, 'Frete'), h('span', {}, brl(k.fr))),
+      h('div', { class: 'sum t' }, h('span', {}, 'Total Geral'), h('span', {}, brl(k.total))),
+      h('p', { class: 'mu' }, 'Valores conferidos pelo sistema ao finalizar.'),
+      h('br'),
+      h('label', { class: 'f' }, 'Endereço / bairro para entrega', h('input', { value: ped.end || PERFIL?.endereco || '', maxlength: 120, oninput: e => { ped.end = txt(e.target.value, 120); } })),
+      h('label', { class: 'f' }, 'Forma de pagamento', h('select', { onchange: e => { ped.pag = e.target.value; } }, PAGS.map(x => h('option', { value: x, selected: x === ped.pag ? 'selected' : false }, x)))),
+      h('button', { class: 'btn wa', onclick: e => { if (!ped.end && PERFIL?.endereco) ped.end = PERFIL.endereco; finalizar(e.currentTarget); } }, sessao.logada ? 'Finalizar Pedido ↗' : 'Fazer login para finalizar')
+    ] : [
+      h('p', { class: 'empty' }, 'Sua sacola está vazia.')
+    ])
+  );
 }
-
 /* ---------- Minha conta (cliente) ---------- */
 V.conta = () => {
   const p = PERFIL || {}, f = (l, v, a = {}) => { const i = h('input', { value: v ?? '', maxlength: 120, ...a }); return [h('label', { class: 'f' }, l, i), i]; };
@@ -299,7 +339,7 @@ V.config = () => {
     h('p', { class: 'mu' }, 'O acesso de edição é protegido por login (Supabase Auth). Fretes específicos por peça são definidos no cadastro do produto.')));
 };
 V.suporte = () => h('section', {}, head('Suporte'), h('div', { class: 'card' }, h('p', {}, 'Seus dados ficam no Supabase, com cópia de segurança do provedor. Para suporte, entre em contato com o administrador do sistema.'),
-  h('p', {}, h('a', { href: 'privacidade.html' }, 'Política de Privacidade'))));
+  h('p', {}, h('a', { href: URL_PRIVACIDADE }, 'Política de Privacidade'))));
 
 /* ---------- inicialização ---------- */
 try {

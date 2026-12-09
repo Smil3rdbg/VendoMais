@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VendoMais</title>
+<title>VendoMais — Catálogo</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/front/pagina_inicial/style.css">
+<link rel="stylesheet" href="/Front/pagina_inicial/style.css">
 </head>
 <body>
 <div class="app">
@@ -13,17 +13,21 @@
     <div class="logo"><i aria-hidden="true">↗</i>VendoMais</div>
     <nav id="nav" aria-label="Menu principal"></nav>
     <div class="me">
-      <span class="av on" id="av2" aria-hidden="true"></span>
-      <div><b id="hello"></b><button class="lk w" id="acc">Minha conta ˅</button><button class="lk w" id="out" hidden>Sair</button></div>
+      <span class="av" id="av2" aria-hidden="true">?</span>
+      <div>
+        <b id="hello">Visitante</b>
+        <button class="lk w" id="acc">Fazer login</button>
+        <button class="lk w" id="out" hidden>Sair</button>
+      </div>
     </div>
   </aside>
   <div class="ct">
     <header class="tb">
       <button class="burger" id="burger" aria-label="Abrir menu">☰</button>
-      <input id="q" type="search" maxlength="60" placeholder="Buscar no sistema (ex: Camiseta, Maria, Vendas)..." aria-label="Buscar no sistema">
-      <button class="btn ghost" id="modeBtn"></button>
-      <span class="bell" role="img" aria-label="Notificações">🔔<i></i></span>
-      <span class="av" id="av" aria-hidden="true"></span>
+      <input id="q" type="search" maxlength="60" placeholder="Buscar peças no catálogo..." aria-label="Buscar no sistema">
+      <button class="btn ghost" id="modeBtn">Fazer login</button>
+      <span class="bell" id="bellIcon" role="img" aria-label="Notificações" hidden>🔔<i></i></span>
+      <span class="av" id="av" aria-hidden="true" hidden></span>
     </header>
     <main id="main" tabindex="-1"></main>
   </div>

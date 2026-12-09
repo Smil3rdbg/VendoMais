@@ -17,8 +17,11 @@ function busy(form, on) {
   const b = form.querySelector('.btn'); if (!b.dataset.t) b.dataset.t = b.textContent;
   b.disabled = on; b.textContent = on ? 'Aguarde…' : b.dataset.t;
 }
-// Só aceita destinos locais simples (ex.: ?next=index.html). Evita open redirect.
-const destino = () => { const n = new URLSearchParams(location.search).get('next'); return n && /^[a-z0-9_-]+\.html$/i.test(n) ? n : 'index.html'; };
+// Aceita apenas caminhos internos seguros (evita open redirect)
+const destino = () => {
+  const n = new URLSearchParams(location.search).get('next');
+  return n && /^\/[a-z0-9_/-]+\.html$/i.test(n) ? n : '/pagina_inicial/index.html';
+};
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Mostrar/ocultar senha
@@ -31,10 +34,14 @@ $('#tabCad').onclick = () => show('cad');
 $('#goReset').onclick = () => { show('reset'); $('#rEmail').value = $('#lEmail').value; };
 $('#backLogin').onclick = () => show('login');
 
-// Carrega a integração; se config.js faltar, avisa em vez de quebrar a página.
+// Carrega a integração com Supabase
 let api;
-try { api = await import('./supabase-client.js'); }
-catch (e) { console.error(e); msg('Sistema de login não configurado. Crie o arquivo config.js (veja GUIA-ATIVACAO.md).'); document.querySelectorAll('form .btn').forEach(b => { b.disabled = true; }); }
+try { api = await import('../shared/supabase-client.js'); }
+catch (e) {
+  console.error(e);
+  msg('Sistema de login não configurado. Verifique o arquivo config.js em Front/shared/.');
+  document.querySelectorAll('form .btn').forEach(b => { b.disabled = true; });
+}
 
 if (api) {
   const recuperando = /type=recovery/.test(location.hash);
