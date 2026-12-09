@@ -76,10 +76,9 @@ svg{max-width:100%;height:auto}.ind{display:flex;flex-direction:column;gap:14px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{.sb,.tb,.fab,.cart,.btn{display:none!important}.ct{margin:0}main{opacity:1;transform:none}}
 
-/* Correção da central: garante que o atributo hidden prevaleça e que a aba fique acima do conteúdo. */
-[hidden]{display:none!important}
-.tb{z-index:60}
-.notif-panel{display:block;position:absolute;top:calc(100% - 4px);right:28px;z-index:100;visibility:visible;opacity:1;pointer-events:auto}
-.notif-panel[hidden]{display:none!important}
+/* Central de notificações: não altera a visibilidade dos demais elementos do catálogo. */
+.tb{z-index:10}
+.notif-panel{position:absolute;top:calc(100% - 4px);right:28px;width:min(420px,calc(100vw - 28px));max-height:min(620px,calc(100vh - 100px));overflow:auto;background:#fff;border:1px solid var(--bd);border-radius:16px;box-shadow:0 16px 48px rgba(17,24,39,.18);z-index:55}
+.notif-panel[hidden]{display:none}
 .notif-loading{padding:24px;text-align:center;color:var(--mu);font-size:13px}
-@media(max-width:900px){.tb{z-index:60}.notif-panel{right:14px;width:min(420px,calc(100vw - 28px))}}
+@media(max-width:900px){.notif-panel{right:14px;width:min(420px,calc(100vw - 28px))}}
