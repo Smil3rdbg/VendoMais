@@ -20,7 +20,7 @@ function busy(form, on) {
 // Aceita apenas caminhos internos seguros (evita open redirect)
 const destino = () => {
   const n = new URLSearchParams(location.search).get('next');
-  return n && /^\/[a-z0-9_/-]+\.html$/i.test(n) ? n : '/pagina_inicial/index.html';
+  return n && /^\/([a-z0-9_/-]+\.html)?$/i.test(n) ? n : '/';
 };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -39,7 +39,7 @@ let api;
 try { api = await import('../shared/supabase-client.js'); }
 catch (e) {
   console.error(e);
-  msg('Sistema de login não configurado. Verifique o arquivo config.js em Front/shared/.');
+  msg('Erro ao iniciar: ' + (e.message || e));
   document.querySelectorAll('form .btn').forEach(b => { b.disabled = true; });
 }
 

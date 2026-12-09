@@ -6,7 +6,7 @@ let api;
 try { api = await import('../shared/supabase-client.js'); }
 catch (e) {
   console.error(e);
-  $('#main').textContent = 'Sistema não configurado: verifique o arquivo config.js em Front/shared/.';
+  $('#main').textContent = 'Erro ao iniciar: ' + (e.message || e);
   $('#main').style.opacity = 1;
   throw e;
 }
@@ -19,7 +19,7 @@ const FRETES = [['retirada', 'Retirada na loja'], ['local', 'Entrega local'], ['
 const PAGS = ['Pix', 'Cartão', 'Dinheiro'];
 const COR = ['#5B21B6', '#F59E0B', '#3B82F6', '#14B8A6', '#EF4444', '#10B981'];
 
-const URL_LOGIN = '/Login/login.html?next=/pagina_inicial/index.html';
+const URL_LOGIN = '/Login/login.html?next=/';
 const URL_PRIVACIDADE = '/Privacidade/privacidade.html';
 
 /* ---------- utilitários ---------- */
@@ -251,6 +251,7 @@ function drawCart() {
     ])
   );
 }
+
 /* ---------- Minha conta (cliente) ---------- */
 V.conta = () => {
   const p = PERFIL || {}, f = (l, v, a = {}) => { const i = h('input', { value: v ?? '', maxlength: 120, ...a }); return [h('label', { class: 'f' }, l, i), i]; };
