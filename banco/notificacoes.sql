@@ -19,7 +19,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public
-as $
+as $fn$
 declare
   v_aberta boolean;
 begin
@@ -35,7 +35,7 @@ begin
 
   return new;
 end;
-$;
+$fn$;
 
 drop trigger if exists trg_bloquear_pedido_com_loja_fechada on public.vendas;
 create trigger trg_bloquear_pedido_com_loja_fechada
