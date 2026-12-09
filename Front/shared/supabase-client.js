@@ -613,7 +613,8 @@ export async function salvarConfiguracoesLoja(d) {
         whatsapp_comercial: whatsapp,
         frete_retirada: numero(d.frete_retirada, 'Frete'),
         frete_local: numero(d.frete_local, 'Frete'),
-        frete_envio: numero(d.frete_envio, 'Frete')
+        frete_envio: numero(d.frete_envio, 'Frete'),
+        loja_aberta: d.loja_aberta !== false
       })
       .eq('id', 1)
       .select()
