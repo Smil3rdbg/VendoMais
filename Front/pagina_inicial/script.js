@@ -71,6 +71,8 @@ function renderNotificacoes() {
     }, 'Notificações marcadas como lidas.') }, 'Marcar todas como lidas')
   );
   const resumo = h('div', { class: 'notif-summary' },
+    h('span', { class: CFG.loja_aberta === false ? 'store-closed' : 'store-open' },
+      CFG.loja_aberta === false ? '● Loja fechada para pedidos' : '● Loja aberta para pedidos'),
     h('span', {}, '◷ ', pendentes + ' pedido(s) pendente(s)'),
     h('span', {}, '▤ ', estoqueBaixo + ' tamanho(s) com estoque baixo')
   );
@@ -420,8 +422,11 @@ V.config = () => {
   const f = (l, v, a = {}) => { const i = h('input', { value: v ?? '', maxlength: 60, ...a }); return [h('label', { class: 'f' }, l, i), i]; };
   const [a1, iL] = f('Nome da Loja', CFG.nome_loja), [a2, iV] = f('Nome da Vendedora', CFG.nome_vendedora, { maxlength: 40 }), [a3, iW] = f('WhatsApp que recebe os pedidos (55 + DDD + número)', CFG.whatsapp_comercial, { maxlength: 13, inputmode: 'numeric' }),
     [a4, iR] = f('Frete — Retirada na loja (R$)', CFG.frete_retirada, { inputmode: 'decimal' }), [a5, iLo] = f('Frete — Entrega local (R$)', CFG.frete_local, { inputmode: 'decimal' }), [a6, iEn] = f('Frete — Envio / Correios (R$)', CFG.frete_envio, { inputmode: 'decimal' });
-  return h('section', {}, head('Configurações', 'Painel da dona da loja.'), h('div', { class: 'card' }, h('h2', {}, 'Loja e fretes'), h('br'), a1, a2, a3, a4, a5, a6,
-    h('button', { class: 'btn', onclick: () => act(async () => { CFG = await salvarConfiguracoesLoja({ nome_loja: iL.value, nome_vendedora: iV.value, whatsapp_comercial: iW.value, frete_retirada: iR.value, frete_local: iLo.value, frete_envio: iEn.value }); render(); }, 'Configurações salvas.') }, 'Salvar'),
+  const iStatus = h('select', {}, h('option', { value: 'true' }, 'Aberta — aceita pedidos'), h('option', { value: 'false' }, 'Fechada — pausada'));
+  iStatus.value = String(CFG.loja_aberta !== false);
+  const a7 = h('label', { class: 'f' }, 'Status atual da loja', iStatus);
+  return h('section', {}, head('Configurações', 'Painel da dona da loja.'), h('div', { class: 'card' }, h('h2', {}, 'Loja e fretes'), h('br'), a1, a2, a3, a7, a4, a5, a6,
+    h('button', { class: 'btn', onclick: () => act(async () => { CFG = await salvarConfiguracoesLoja({ nome_loja: iL.value, nome_vendedora: iV.value, whatsapp_comercial: iW.value, frete_retirada: iR.value, frete_local: iLo.value, frete_envio: iEn.value, loja_aberta: iStatus.value === 'true' }); render(); }, 'Configurações salvas.') }, 'Salvar'),
     h('p', { class: 'mu' }, 'O acesso de edição é protegido por login (Supabase Auth). Fretes específicos por peça são definidos no cadastro do produto.')));
 };
 V.suporte = () => h('section', {}, head('Suporte'), h('div', { class: 'card' }, h('p', {}, 'Seus dados ficam no Supabase, com cópia de segurança do provedor. Para suporte, entre em contato com o administrador do sistema.'),
