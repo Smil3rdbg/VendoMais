@@ -75,3 +75,11 @@ svg{max-width:100%;height:auto}.ind{display:flex;flex-direction:column;gap:14px}
 @media(max-width:900px){.sb{transform:translateX(-105%)}.sb.open{transform:none}.ct{margin-left:0}.burger{display:block}.g2{grid-template-columns:1fr}.tb,main{padding-left:14px;padding-right:14px}.tb .btn{font-size:12px;padding:8px 10px}.bell{display:grid}.notif-panel{right:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{.sb,.tb,.fab,.cart,.btn{display:none!important}.ct{margin:0}main{opacity:1;transform:none}}
+
+/* Correção da central: garante que o atributo hidden prevaleça e que a aba fique acima do conteúdo. */
+[hidden]{display:none!important}
+.tb{z-index:60}
+.notif-panel{display:block;position:absolute;top:calc(100% - 4px);right:28px;z-index:100;visibility:visible;opacity:1;pointer-events:auto}
+.notif-panel[hidden]{display:none!important}
+.notif-loading{padding:24px;text-align:center;color:var(--mu);font-size:13px}
+@media(max-width:900px){.tb{z-index:60}.notif-panel{right:14px;width:min(420px,calc(100vw - 28px))}}
