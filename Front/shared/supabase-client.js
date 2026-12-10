@@ -297,8 +297,10 @@ async function buscarCatalogo(admin = false) {
   }
 
   const rows = ok(await query);
+  const atributos = rows?.length ? (ok(await sb.from('produto_audiencias').select('produto_id,genero').in('produto_id', rows.map(p => p.id))) || []) : [];
 
   return (rows || []).map(p => ({
+    genero: atributos.find(a => a.produto_id === p.id)?.genero || 'Unissex',
     ...p,
     id: p.id,
     categoria_id: p.categoria_id,
@@ -526,6 +528,8 @@ export async function salvarProduto(d, arquivoFoto = null) {
       await removerFoto(d.foto_url);
     }
 
+    const genero = ['Feminino','Masculino','Unissex'].includes(d.genero) ? d.genero : 'Unissex';
+    ok(await sb.from('produto_audiencias').upsert({ produto_id: produto.id, genero }, { onConflict: 'produto_id' }));
     return produto;
   } catch (e) {
     if (fotoNova) await removerFoto(fotoNova);
@@ -614,6 +618,8 @@ export async function salvarConfiguracoesLoja(d) {
         frete_retirada: numero(d.frete_retirada, 'Frete'),
         frete_local: numero(d.frete_local, 'Frete'),
         frete_envio: numero(d.frete_envio, 'Frete'),
+        cep_origem: texto(d.cep_origem, 8).replace(/\D/g, ''),
+        preco_gasolina: numero(d.preco_gasolina, 'Preço da gasolina'),
         loja_aberta: d.loja_aberta !== false
       })
       .eq('id', 1)
@@ -690,7 +696,7 @@ export async function listarMeusPedidos() {
   return vendas || [];
 }
 
-export async function finalizarPedidoCliente(itens, tipoFrete, pagamento) {
+export async function finalizarPedidoCliente(itens, tipoFrete, pagamento, valorFrete = null) {
   if (!['retirada', 'local', 'envio'].includes(tipoFrete)) {
     throw new Error('Tipo de frete inválido.');
   }
@@ -712,7 +718,8 @@ export async function finalizarPedidoCliente(itens, tipoFrete, pagamento) {
     await sb.rpc('finalizar_pedido_cliente', {
       p_itens: lista,
       p_frete_tipo: tipoFrete,
-      p_forma_pagamento: pagamento
+      p_forma_pagamento: pagamento,
+      p_valor_frete: valorFrete == null ? null : numero(valorFrete, 'Frete')
     })
   );
 }
