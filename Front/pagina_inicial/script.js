@@ -40,7 +40,7 @@ async function act(fn, ok) { try { await fn(); if (ok) toast(ok); return true; }
 let CFG = {}, CATS = [], PRODS = [], VENDAS = [], CLIS = [], PERFIL = null, PEDIDOS = [], NOTIFS = [];
 let canalNotificacoes = null;
 let sessao = { logada: false, admin: false }, modoDona = false;
-let view = 'catalogo', cat = 'Todos', sub = 'Todas', q = '', cart = [], freteTipo = 'retirada', ped = { end: '', pag: 'Pix' }, ultimo = null, fPag = 'Todos', fDias = 30;
+let view = 'catalogo', cat = 'Todos', sub = 'Todas', q = '', cart = [], freteTipo = 'retirada', ped = { end: '', cep: '', pag: 'Pix' }, ultimo = null, fPag = 'Todos', fDias = 30, generoFiltro = 'Todos', freteDistanciaKm = null, freteValorEstimado = null, geocodeCache = {};
 const V = {};
 const rePub = async () => { [CFG, CATS, PRODS] = await Promise.all([carregarConfiguracoesLoja(), listarCategorias(), sessao.admin ? listarCatalogoAdmin() : listarCatalogo()]); };
 const reAdm = async () => { [VENDAS, CLIS] = await Promise.all([carregarVendas(), carregarClientes()]); };
@@ -251,11 +251,15 @@ $('#q').addEventListener('input', e => { q = txt(e.target.value, 60); if (!['cat
 
 /* ---------- Catálogo ---------- */
 const freteDe = (tipo, p) => { const base = Number(CFG['frete_' + tipo] ?? 0); return tipo === 'retirada' ? base : Number(p.frete_especifico ?? base); };
+async function coordsCep(cep){const n=String(cep||'').replace(/\D/g,'');if(!/^\d{8}$/.test(n))throw Error('Informe um CEP válido.');if(geocodeCache[n])return geocodeCache[n];let c=null;try{const r=await fetch('https://brasilapi.com.br/api/cep/v2/'+n);if(r.ok){const d=await r.json(),lat=Number(d.location?.coordinates?.latitude),lon=Number(d.location?.coordinates?.longitude);if(Number.isFinite(lat)&&Number.isFinite(lon)&&(lat||lon))c={lat,lon};}}catch{}if(!c){const u='https://nominatim.openstreetmap.org/search?'+new URLSearchParams({postalcode:n,country:'Brazil',format:'jsonv2',limit:'1'}),r=await fetch(u),a=r.ok?await r.json():[];if(a[0])c={lat:+a[0].lat,lon:+a[0].lon};}if(!c)throw Error('CEP não localizado.');return geocodeCache[n]=c;}
+async function calcularFreteCep(cep){const origem=String(CFG.cep_origem||'').replace(/\D/g,''),gas=Number(CFG.preco_gasolina||0);if(!/^\d{8}$/.test(origem))throw Error('Cadastre o CEP da loja nas configurações.');if(!(gas>0))throw Error('Cadastre o preço da gasolina nas configurações.');const[a,b]=await Promise.all([coordsCep(origem),coordsCep(cep)]),rad=x=>x*Math.PI/180,dl=rad(b.lat-a.lat),dn=rad(b.lon-a.lon),z=Math.sin(dl/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dn/2)**2,km=Math.round(2*6371*Math.asin(Math.sqrt(z))*100)/100;return{km,valor:Math.round(km*gas*.1*100)/100};}
+async function atualizarFreteCep(v){ped.cep=String(v||'').replace(/\D/g,'').slice(0,8);freteDistanciaKm=null;freteValorEstimado=null;if(ped.cep.length!==8){drawCart();return;}toast('Calculando frete...');try{const r=await calcularFreteCep(ped.cep);freteDistanciaKm=r.km;freteValorEstimado=r.valor;drawCart();toast('Frete calculado: '+r.km+' km.');}catch(e){drawCart();toast(e.message);}}
 V.catalogo = () => {
   const c = CATS.find(x => x.id === cat), subs = c ? c.subcategorias : [];
-  const list = PRODS.filter(p => (modoDona || p.ativo) && (cat === 'Todos' || p.categoria_id === cat) && (sub === 'Todas' || p.subcategoria_id === sub) && match(p.nome, p.descricao));
+  const list = PRODS.filter(p => (modoDona || p.ativo) && (cat === 'Todos' || p.categoria_id === cat) && (sub === 'Todas' || p.subcategoria_id === sub) && (generoFiltro === 'Todos' || p.genero === generoFiltro || p.genero === 'Unissex') && match(p.nome, p.descricao));
   return h('section', {}, head('Catálogo & Loja', 'Escolha a peça, o tamanho e o frete. O pedido segue pronto para o WhatsApp.', modoDona && h('button', { class: 'btn', onclick: () => prodForm() }, '+ Novo Produto no Catálogo')),
     chips([['Todos', 'Todos'], ...CATS.map(x => [x.nome, x.id])], cat, v => { cat = v; sub = 'Todas'; render(); }),
+    chips([['Todos os públicos', 'Todos'], ['Feminino', 'Feminino'], ['Masculino', 'Masculino']], generoFiltro, v => { generoFiltro = v; render(); }),
     subs.length > 0 && chips([['Todas', 'Todas'], ...subs.map(x => [x.nome, x.id])], sub, v => { sub = v; render(); }),
     list.length ? h('div', { class: 'grid' }, list.map(card)) : empty(PRODS.length ? 'Nenhuma peça encontrada.' : (modoDona ? 'Catálogo vazio. Clique em "+ Novo Produto no Catálogo".' : 'Em breve novas peças por aqui.')),
     h('footer', { class: 'mu', style: 'margin-top:36px;text-align:center;font-size:13px' },
@@ -276,14 +280,14 @@ const gradeTxt = p => p.grade.map(v => `${v.tamanho}:${v.quantidade_estoque}`).j
 function prodForm(p) {
   const e = p || {}, subsAll = CATS.flatMap(c => c.subcategorias.map(s => [s.id, `${c.nome} › ${s.nome}`]));
   form(p ? 'Editar peça' : 'Novo produto', [{ k: 'nome', label: 'Nome da peça', val: e.nome }, { k: 'desc', label: 'Descrição (tecido, caimento, detalhes)', type: 'textarea', val: e.descricao },
-    { k: 'cat', label: 'Categoria', type: 'select', opts: CATS.map(c => [c.id, c.nome]), val: e.categoria_id }, { k: 'sub', label: 'Subcategoria (da mesma categoria)', type: 'select', opts: [['', '—'], ...subsAll], val: e.subcategoria_id ?? '' },
+    { k: 'cat', label: 'Categoria', type: 'select', opts: CATS.map(c => [c.id, c.nome]), val: e.categoria_id }, { k: 'sub', label: 'Subcategoria (da mesma categoria)', type: 'select', opts: [['', '—'], ...subsAll], val: e.subcategoria_id ?? '' }, { k: 'genero', label: 'Público', type: 'select', opts: [['Unissex','Unissex'],['Feminino','Feminino'],['Masculino','Masculino']], val: e.genero || 'Unissex' },
     { k: 'grade', label: 'Tamanhos e estoque (ex.: P:5, M:3, G:2)', max: 200, val: p ? gradeTxt(p) : '' }, { k: 'preco', label: 'Valor do produto (R$)', mode: 'decimal', val: e.preco },
     { k: 'frete', label: 'Frete específico (R$) — vazio = usar o padrão da loja', mode: 'decimal', val: e.frete_especifico ?? '' },
     { k: 'ativo', label: 'Situação', type: 'select', opts: [['1', 'Ativo (visível)'], ['0', 'Inativo']], val: e.ativo === false ? '0' : '1' },
     { k: 'url', label: 'Foto por link HTTPS (opcional)', max: 490, val: e.foto_url && !e.foto_url.includes('/storage/v1/') ? e.foto_url : '' }, { k: 'file', label: 'Ou envie uma foto (JPG/PNG/WebP até 2 MB)', type: 'file' }],
     v => act(async () => {
       const variacoes = v.grade.split(',').map(x => x.trim()).filter(Boolean).map(x => { const [t, n] = x.split(':'); return { tamanho: (t || '').trim(), quantidade_estoque: n === undefined ? 0 : n.trim() }; });
-      await salvarProduto({ id: e.id, nome: v.nome, descricao: v.desc, categoria_id: v.cat, subcategoria_id: v.sub, preco: v.preco, frete_especifico: v.frete, ativo: v.ativo === '1',
+      await salvarProduto({ id: e.id, nome: v.nome, descricao: v.desc, categoria_id: v.cat, subcategoria_id: v.sub, genero: v.genero, preco: v.preco, frete_especifico: v.frete, ativo: v.ativo === '1',
         foto_url: v.url || (v.file ? '' : e.foto_url), variacoes }, v.file || null);
       PRODS = await listarCatalogoAdmin(); render();
     }, 'Produto salvo.'));
@@ -304,7 +308,7 @@ function addCart(vid, fid) {
 function calc() {
   const items = []; let sub = 0;
   cart.forEach(c => { const f = findVar(c.vid); if (!f || !f.p.ativo) return; const qn = Math.min(c.qtd, f.v.quantidade_estoque); if (qn < 1) return; items.push({ ...f, c, q: qn }); sub += f.p.preco * qn; });
-  const base = Number(CFG['frete_' + freteTipo] ?? 0), fr = !items.length ? 0 : freteTipo === 'retirada' ? base : Math.max(...items.map(i => Number(i.p.frete_especifico ?? base)));
+  const base = Number(CFG['frete_' + freteTipo] ?? 0), fr = !items.length ? 0 : freteTipo === 'retirada' ? base : freteTipo === 'local' && freteValorEstimado != null ? freteValorEstimado : Math.max(...items.map(i => Number(i.p.frete_especifico ?? base)));
   return { items, sub: r2(sub), fr, total: r2(sub + fr) };
 }
 function linkWA(v, end) {
@@ -317,8 +321,9 @@ async function finalizar(btn) {
   if (!sessao.logada) { saveCart(); location.href = URL_LOGIN; return; }
   const k = calc(); if (!k.items.length) return toast('Sacola vazia.'); btn.disabled = true;
   const ok = await act(async () => {
-    const id = await finalizarPedidoCliente(k.items.map(i => ({ variacao_id: i.c.vid, quantidade: i.q })), freteTipo, ped.pag);
-    cart = []; saveCart(); await Promise.all([reConta(), rePub()]); ultimo = { v: PEDIDOS.find(x => x.id === id), end: ped.end };
+    if(freteTipo==='local'&&(!ped.cep||freteValorEstimado==null))throw Error('Informe o CEP e aguarde o cálculo do frete.');
+    const id = await finalizarPedidoCliente(k.items.map(i => ({ variacao_id: i.c.vid, quantidade: i.q })), freteTipo, ped.pag, k.fr);
+    cart = []; saveCart(); await Promise.all([reConta(), rePub()]); ultimo = { v: PEDIDOS.find(x => x.id === id), end: ped.end + (ped.cep ? ' · CEP '+ped.cep : '') + (freteDistanciaKm!=null ? ' · '+freteDistanciaKm+' km' : '') };
   });
   btn.disabled = false; if (ok) { render(); }
 }
@@ -339,7 +344,9 @@ function drawCart() {
       ...k.items.map(i => h('div', { class: 'ci' }, thumb(i.p), h('div', {}, h('b', {}, i.p.nome), h('div', { class: 'mu' }, `Tam ${i.v.tamanho} · ${brl(i.p.preco)}`)),
         h('button', { class: 'qb', 'aria-label': 'Diminuir', onclick: () => { i.c.qtd--; if (i.c.qtd < 1) cart = cart.filter(x => x !== i.c); saveCart(); drawCart(); } }, '−'), h('b', {}, i.q),
         h('button', { class: 'qb', 'aria-label': 'Aumentar', onclick: () => { i.c.qtd < i.v.quantidade_estoque ? i.c.qtd++ : toast('Limite do estoque.'); saveCart(); drawCart(); } }, '+'))),
-      h('label', { class: 'f' }, 'Frete', h('select', { onchange: e => { freteTipo = e.target.value; saveCart(); drawCart(); } }, FRETES.map(([key, l]) => h('option', { value: key, selected: key === freteTipo ? 'selected' : false }, `${l} — ${brl(CFG['frete_' + key])}`)))),
+      h('label', { class: 'f' }, 'Frete', h('select', { onchange: e => { freteTipo = e.target.value; freteDistanciaKm=null; freteValorEstimado=null; saveCart(); drawCart(); } }, FRETES.map(([key, l]) => h('option', { value: key, selected: key === freteTipo ? 'selected' : false }, key==='local'?l+' — calculado por CEP':`${l} — ${brl(CFG['frete_' + key])}`)))),
+      freteTipo==='local' && h('label',{class:'f'},'CEP de entrega',h('input',{value:ped.cep||'',inputmode:'numeric',maxlength:8,placeholder:'00000000',oninput:e=>{ped.cep=e.target.value.replace(/\D/g,'').slice(0,8);},onchange:e=>atualizarFreteCep(e.target.value)})),
+      freteTipo==='local' && h('p',{class:'mu'},freteDistanciaKm==null?'Informe o CEP para calcular a distância e o frete pela gasolina.':`Distância estimada: ${freteDistanciaKm} km · Frete: ${brl(freteValorEstimado)}`),
       h('div', { class: 'sum' }, h('span', {}, 'Produtos'), h('span', {}, brl(k.sub))),
       h('div', { class: 'sum' }, h('span', {}, 'Frete'), h('span', {}, brl(k.fr))),
       h('div', { class: 'sum t' }, h('span', {}, 'Total Geral'), h('span', {}, brl(k.total))),
@@ -435,13 +442,13 @@ async function cliForm(c) {
 /* ---------- Configurações ---------- */
 V.config = () => {
   const f = (l, v, a = {}) => { const i = h('input', { value: v ?? '', maxlength: 60, ...a }); return [h('label', { class: 'f' }, l, i), i]; };
-  const [a1, iL] = f('Nome da Loja', CFG.nome_loja), [a2, iV] = f('Nome da Vendedora', CFG.nome_vendedora, { maxlength: 40 }), [a3, iW] = f('WhatsApp que recebe os pedidos (55 + DDD + número)', CFG.whatsapp_comercial, { maxlength: 13, inputmode: 'numeric' }),
+  const [a1, iL] = f('Nome da Loja', CFG.nome_loja), [a2, iV] = f('Nome da Vendedora', CFG.nome_vendedora, { maxlength: 40 }), [a3, iW] = f('WhatsApp que recebe os pedidos (55 + DDD + número)', CFG.whatsapp_comercial, { maxlength: 13, inputmode: 'numeric' }), [aCep,iCep]=f('CEP de origem da loja',CFG.cep_origem,{maxlength:8,inputmode:'numeric'}), [aGas,iGas]=f('Preço atual da gasolina (R$/litro)',CFG.preco_gasolina,{inputmode:'decimal'}),
     [a4, iR] = f('Frete — Retirada na loja (R$)', CFG.frete_retirada, { inputmode: 'decimal' }), [a5, iLo] = f('Frete — Entrega local (R$)', CFG.frete_local, { inputmode: 'decimal' }), [a6, iEn] = f('Frete — Envio / Correios (R$)', CFG.frete_envio, { inputmode: 'decimal' });
   const iStatus = h('select', {}, h('option', { value: 'true' }, 'Aberta — aceita pedidos'), h('option', { value: 'false' }, 'Fechada — pausada'));
   iStatus.value = String(CFG.loja_aberta !== false);
   const a7 = h('label', { class: 'f' }, 'Status atual da loja', iStatus);
-  return h('section', {}, head('Configurações', 'Painel da dona da loja.'), h('div', { class: 'card' }, h('h2', {}, 'Loja e fretes'), h('br'), a1, a2, a3, a7, a4, a5, a6,
-    h('button', { class: 'btn', onclick: () => act(async () => { CFG = await salvarConfiguracoesLoja({ nome_loja: iL.value, nome_vendedora: iV.value, whatsapp_comercial: iW.value, frete_retirada: iR.value, frete_local: iLo.value, frete_envio: iEn.value, loja_aberta: iStatus.value === 'true' }); render(); }, 'Configurações salvas.') }, 'Salvar'),
+  return h('section', {}, head('Configurações', 'Painel da dona da loja.'), h('div', { class: 'card' }, h('h2', {}, 'Loja e fretes'), h('br'), a1, a2, a3, a7, aCep, aGas, a4, a5, a6,
+    h('button', { class: 'btn', onclick: () => act(async () => { CFG = await salvarConfiguracoesLoja({ nome_loja: iL.value, nome_vendedora: iV.value, whatsapp_comercial: iW.value, cep_origem: iCep.value, preco_gasolina: iGas.value, frete_retirada: iR.value, frete_local: iLo.value, frete_envio: iEn.value, loja_aberta: iStatus.value === 'true' }); render(); }, 'Configurações salvas.') }, 'Salvar'),
     h('p', { class: 'mu' }, 'O acesso de edição é protegido por login (Supabase Auth). Fretes específicos por peça são definidos no cadastro do produto.')));
 };
 V.suporte = () => h('section', {}, head('Suporte'), h('div', { class: 'card' }, h('p', {}, 'Seus dados ficam no Supabase, com cópia de segurança do provedor. Para suporte, entre em contato com o administrador do sistema.'),
